@@ -1,0 +1,106 @@
+# AGENTS.md
+
+Instructions for coding agents that build this project.
+
+## Project
+
+- Name: **ghidrea**
+- Repository: https://github.com/Julianv3534/ghidrea
+
+REA is a command-line reverse-engineering agent (a CLI). Ghidrea makes REA usable as an IDE by keeping Ghidra as the main application and adding REA as the agent through the REA MCP.
+
+## Upstreams
+
+Ghidrea uses these projects. It does not replace them.
+
+- Ghidra: https://github.com/nationalsecurityagency/ghidra
+- REA: https://github.com/morluto/rea
+
+Ghidra is the reverse-engineering application the user already works in. REA is the agent, reached through the REA MCP.
+
+## Design spec
+
+Read the approved MVP design spec before changing product behavior:
+
+`docs/superpowers/specs/2026-12-22-ghidrea-mvp-design.md`
+
+That spec is the source of truth for architecture, data flow, error handling, testing, and out-of-scope work. This file is the agent guide. If they disagree, follow the spec and update this file so they match.
+
+## Architecture constraints
+
+- Do not fork or copy the Ghidra repository into this repo.
+- Do not ship a forked Ghidra build.
+- Do not replace Ghidra's UI with a separate shell or a standalone Ghidrea application.
+- Keep Ghidra's existing windows, program views, and analysis UI as the application the user works in.
+- Ship Ghidrea as a Ghidra extension. Installing that extension is how Ghidrea is added to Ghidra.
+- The extension registers the panel and the session-to-MCP bridge. It lives inside the Ghidra UI.
+
+## MVP scope
+
+Build only the MVP until it works.
+
+The MVP path:
+
+1. The user opens a binary in Ghidra. Ghidra loads it as the open program.
+2. The user starts a session from the Ghidrea panel. The panel starts one REA agent session against the program that is current in Ghidra.
+3. The session connects to the REA MCP server through the bridge.
+4. The agent calls REA MCP tools.
+5. Those tools read and annotate the program open in Ghidra.
+6. The panel shows the agent's replies and the analysis changes from successful tool calls.
+
+MVP components:
+
+- **Ghidra extension** — registers the panel and the session bridge.
+- **Agent session panel** — starts and shows one REA agent session. Starts a session only when a program is open. Shows agent replies, analysis changes from successful REA MCP tool calls, and session and tool errors. Lets the user retry after a failure. Runs one REA agent session at a time. If a session is already running, the panel does not start a second session. The session is bound to the program that is current in Ghidra when the session starts.
+- **Session-to-MCP bridge** — connects the panel's REA session to the REA MCP server. The agent uses the bridge to call REA MCP tools. The panel displays session output and analysis results. The panel does not read or annotate the open program on its own.
+- **REA MCP tools** — read tools inspect the open program. Annotate tools change the open program's analysis, and a successful annotation is visible in Ghidra. The agent does not read or annotate the open program through a separate Ghidrea analysis API.
+
+A successful annotate call is proven when the change appears as an annotation on the open program in Ghidra.
+
+## Error handling
+
+Failures stay visible in the panel. Ghidra remains usable. The UI does not claim that analysis changed when it did not.
+
+**No program open.** If no program is open in Ghidra, the panel says that no program is open and does not start an agent session. If the program bound to a running session is closed, the panel reports that no program is open and does not continue the session as if a program were still open.
+
+**Missing or failed REA MCP.** If the REA MCP server is missing or the connection fails, the panel shows that error. Ghidra stays usable for ordinary reverse-engineering work. The panel does not present a working agent session when the REA MCP cannot be reached.
+
+**Failed tool call.** If an REA MCP tool call fails, the panel shows the failure in the session. The panel does not pretend the analysis changed. A failed call does not appear as a successful annotation.
+
+**Retry.** After any of these failures, the user can retry from the panel:
+
+- After opening a program, retry starting the session.
+- After a missing or failed REA MCP, retry the connection and session start.
+- After a failed tool call, retry that call from the panel.
+
+## Testing
+
+The MVP is proven when all of the following hold:
+
+1. A binary is open in Ghidra.
+2. The Ghidrea panel starts an REA agent through the REA MCP.
+3. A successful REA MCP tool call shows as an annotation on the open program.
+
+Also check these cases:
+
+- No program open: the panel says so and does not start an agent.
+- REA MCP unavailable: the panel shows the error and Ghidra remains usable.
+- Failed tool call: the failure is shown in the session, and the analysis is not presented as changed.
+
+## Out of scope
+
+Later features are out of scope until the MVP works. That includes anything beyond the MVP panel, one REA session, the REA MCP bridge, and tool-driven read and annotate of the open program.
+
+The MVP also excludes:
+
+- Forking Ghidra.
+- Replacing Ghidra's UI with a separate shell.
+- Running more than one REA agent session at a time.
+
+## Repository state and commands
+
+This repository currently has almost no code: `README.md`, this file, and the MVP design spec. There is no Ghidra extension, build system, test suite, or documented build command yet.
+
+Do not invent build, test, install, or run commands that do not exist in the repository.
+
+When you add the Ghidra extension, add the real commands with it, and document those commands in this file (and in `README.md` if user-facing) once they exist. Until then, treat missing commands as missing work, not as commands to guess.
