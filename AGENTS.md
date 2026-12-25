@@ -111,8 +111,24 @@ The MVP also excludes:
 
 ## Repository state and commands
 
-This repository currently has almost no code: `README.md`, this file, and the MVP design spec. Ghidra source has not been copied yet. There is no modified Ghidra build, build system, test suite, or documented build command yet.
+Ghidra source is copied into this repository and used as the base. The REA
+update lives in `Ghidra/Features/Ghidrea`. That module is a first-party
+Feature module. It is not a Ghidra extension.
 
-Do not invent build, test, install, or run commands that do not exist in the repository.
+Build from the repository root with JDK 25:
 
-When you copy Ghidra source and add the REA update, add the real commands with it, and document those commands in this file (and in `README.md` if user-facing) once they exist. Until then, treat missing commands as missing work, not as commands to guess.
+```
+./gradlew -I gradle/support/fetchDependencies.gradle
+./gradlew prepdev
+./gradlew buildGhidra
+```
+
+Run the Ghidrea module tests:
+
+```
+./gradlew :Ghidrea:test
+```
+
+Launch the built program with `ghidraRun` from `build/dist/`. The REA MCP
+server is started from the panel through `rea mcp`, `rea-agents mcp`,
+`npx -y rea-agents mcp`, or the command in `GHIDREA_REA_MCP`.
