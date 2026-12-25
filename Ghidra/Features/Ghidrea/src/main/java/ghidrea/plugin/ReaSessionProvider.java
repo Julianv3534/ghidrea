@@ -19,6 +19,7 @@
 package ghidrea.plugin;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 
 import javax.swing.JButton;
@@ -55,11 +56,11 @@ public class ReaSessionProvider extends ComponentProviderAdapter implements Sess
 		super(tool, "REA Session", plugin.getName());
 		this.plugin = plugin;
 		setWindowMenuGroup("REA");
-		setDefaultWindowPosition(WindowPosition.BOTTOM);
+		setDefaultWindowPosition(WindowPosition.RIGHT);
 		setTitle("REA Session");
 
 		statusLabel = new JLabel("No program is open.");
-		transcript = new JTextArea(8, 40);
+		transcript = new JTextArea(28, 48);
 		transcript.setEditable(false);
 		transcript.setLineWrap(true);
 		transcript.setWrapStyleWord(true);
@@ -85,6 +86,7 @@ public class ReaSessionProvider extends ComponentProviderAdapter implements Sess
 		mainPanel.add(statusLabel, BorderLayout.NORTH);
 		mainPanel.add(new JScrollPane(transcript), BorderLayout.CENTER);
 		mainPanel.add(south, BorderLayout.SOUTH);
+		mainPanel.setPreferredSize(new Dimension(520, 640));
 
 		applyState(SessionState.NO_PROGRAM);
 		addToTool();
